@@ -6,7 +6,7 @@ If you sell a big bag into a pool in one trade, the price runs away from you. Th
 
 drizzle spreads that sale over time. You escrow the full amount in one contract, pick how many slices and how far apart they should be, and each slice swaps on its own. Between slices the market gets time to notice the cheap price and trade it back up, so the next slice starts from a healthier pool.
 
-drizzle does not run its own pool and it does not issue tokens. It sits on top of Soroswap. On testnet that means native XLM in, Circle testnet USDC out, through the Soroswap XLM and USDC pair that is already there.
+drizzle does not run its own pool and it does not issue tokens. This version sits on top of Soroswap, because Soroswap is the one with a live pool on testnet. That is a deployment choice, not a lock in. The router address is passed in at initialize, so the same contract design can run on Aquarius, Phoenix or another Stellar DEX, with a small adapter where its router speaks a different interface. On testnet that means native XLM in, Circle testnet USDC out, through the Soroswap XLM and USDC pair that is already there.
 
 ## Why I built it
 
