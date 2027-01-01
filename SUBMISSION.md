@@ -2,12 +2,15 @@
 
 Sell a lot, slowly.
 
-Selling a big bag into a small pool in one trade moves the price against you. drizzle escrows the order and sells it in small slices, one every few ledgers, so the market gets time to push back between slices. It is the TWAMM idea, built small and honest on Soroban.
+Selling a big bag into a pool in one trade moves the price against you. drizzle escrows the order and swaps it in small slices, one every few ledgers, so the market gets time to push back between slices. It is the TWAMM idea, built small and honest on Soroban.
 
-In the testnet run, a pool holding 1,000,000 of each token quoted 166,666 for selling 200,000 at once. The same sale in ten slices, with an arbitrageur buying the cheap side back between slices, received 196,007. Slicing alone does not create that gain, and the tests say so plainly. The gain comes from time and other traders.
+It does not run its own pool and it does not issue tokens. It sits on top of Soroswap. On testnet the run sold 49,000 native XLM into Circle testnet USDC through the real Soroswap XLM and USDC pair. Quoted in one trade before the order, that sale paid 16,600.75 USDC. Run in ten slices through drizzle, with a second account trading back between slices the way a market does, it received 16,928.57 USDC. That is 327.82 USDC more kept on the same sale.
 
-Pool contract on testnet: CCFAYLDT2DSIRO6PEABX6HQIUOR6GAPWHAYDDU6XCJCBG75BG2EHQPWV
-Long order transaction: https://stellar.expert/explorer/testnet/tx/4b478a16ac1a59c812eeef457afccf8cf8c58d6aa3bad786b16debc60fd8e647
-Last slice transaction: https://stellar.expert/explorer/testnet/tx/6ce76bd3d252515551e1ebf32bfd6eb23879fdb173c7e32aab8c464a1caf6287
+Slicing alone does not create that gain, and the tests say so plainly. The gain comes from time and other traders.
 
-Tags: Stellar, Soroban, DeFi, TWAMM, AMM, Testnet
+drizzle contract on testnet: CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM
+Soroswap router: CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD
+Place order transaction: https://stellar.expert/explorer/testnet/tx/aa22cc78343a354957ff8645e5235332db0a6131657d70e6dd2a2d52ddd72fd8
+Last slice transaction: https://stellar.expert/explorer/testnet/tx/96a359c97ebf0b2d85e779179f01f349d8d9d57461fdae311cb8e9fcb0944435
+
+Tags: Stellar, Soroban, DeFi, TWAMM, Soroswap, Testnet

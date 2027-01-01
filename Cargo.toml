@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["contracts/drizzle", "contracts/mock-token"]
+members = ["contracts/drizzle"]
 
 [profile.release]
 opt-level = "z"

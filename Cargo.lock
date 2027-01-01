@@ -599,7 +599,6 @@ checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 name = "drizzle"
 version = "0.1.0"
 dependencies = [
- "mock-token",
  "soroban-sdk",
 ]
 
@@ -1192,13 +1191,6 @@ dependencies = [
  "pkcs8 0.11.0",
  "shake",
  "signature 3.0.0",
-]
-
-[[package]]
-name = "mock-token"
-version = "0.1.0"
-dependencies = [
- "soroban-sdk",
 ]
 
 [[package]]

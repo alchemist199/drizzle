@@ -2,51 +2,54 @@
 
 Sell a lot, slowly.
 
-If you sell a big bag into a small pool in one trade, the price runs away from you. The pool is not being unfair. That is just how a constant product pool works, and the bigger your trade is next to the pool, the worse it gets.
+If you sell a big bag into a pool in one trade, the price runs away from you. That is not the pool being unfair, it is how a constant product pool works, and it gets worse the bigger your trade is next to the pool.
 
-drizzle is a small Soroban contract that sells for you in slices instead. You escrow the full amount, pick how many slices and how far apart they should be, and each slice trades against the pool on its own. Between slices the market gets time to notice the cheap price and trade it back up, so the next slice starts from a healthier pool.
+drizzle spreads that sale over time. You escrow the full amount in one contract, pick how many slices and how far apart they should be, and each slice swaps on its own. Between slices the market gets time to notice the cheap price and trade it back up, so the next slice starts from a healthier pool.
+
+drizzle does not run its own pool and it does not issue tokens. It sits on top of Soroswap. On testnet that means native XLM in, Circle testnet USDC out, through the Soroswap XLM and USDC pair that is already there.
 
 ## Why I built it
 
-Stellar already has good AMMs. Soroswap, Aquarius and Phoenix all let you swap, and Aquarius recently added limit orders. What none of them do is spread one big order over time. On Ethereum that idea is called a TWAMM, and treasuries and whales use it when they need to sell without wrecking their own price. I wanted to see the smallest honest version of it running on Stellar.
+Stellar already has good AMMs. Soroswap, Aquarius and Phoenix all let you swap, and Aquarius recently added limit orders. What none of them do is spread one big order over time. On Ethereum that idea is called a TWAMM, and treasuries and whales use it when they need to sell without wrecking their own price. I wanted the smallest honest version of it running on Stellar, on a real pool, with real tokens.
 
 The honest part matters. Slicing alone does not create a better price. If nobody trades between your slices, ten small sells land in almost exactly the same place as one big sell, and there is a test in this repo that proves it. The gain comes from time, and from other people trading while you wait.
 
 ## What it does
 
-1. A pool holds two tokens and prices trades with the constant product rule.
-2. You place a long order. The full amount moves into escrow in the contract.
-3. Anyone can execute the next slice once its interval has passed. The proceeds go straight to you, never to the caller.
+1. You place a long order. The full amount moves into escrow in the drizzle contract.
+2. Anyone can execute the next slice once its interval has passed. The slice swaps through the Soroswap router, and the proceeds go straight to you, never to the caller.
+3. You set a floor per slice when you place the order. A slice that would pay less than the floor does not run.
 4. You can cancel at any time and get back whatever has not sold yet.
-5. A plain instant swap is there too, so the two paths can be compared on the same pool.
+5. `quote` asks the router what selling an amount in one trade would pay right now, so the two paths can be compared on the same pool.
 
 ## What it means for your money
 
-Say a pool holds 1,000,000 of each token and the price starts at 1 to 1. You need to sell 200,000.
+This is the actual testnet run, not a simulation. The seller sold 49,000 XLM into the Soroswap testnet pool. Before placing the order, the router quoted the whole sale in one trade. Then the order ran in ten slices, with a second account trading back between slices the way a market does.
 
-| How you sell | What you get back |
+| How it sold | USDC received |
 | --- | --- |
-| All at once | 166,666 |
-| Ten slices, market trades back between them | 196,007 |
+| All at once, quoted on chain before the order | 16,600.75 |
+| Ten slices through drizzle, received | 16,928.57 |
 
-That is roughly 29,000 more kept in your pocket on the same sale. The exact sliced number from the testnet run is in the table below.
+That is 327.82 USDC more kept on the same sale, about 2 percent. The second account is part of the demo and I am not hiding it. Without flow between slices, the sliced number would have been about the same as selling at once, just slower.
 
 ## A run you can inspect
 
-Everything here is on Stellar testnet.
+Everything here is on Stellar testnet. The tokens are the real ones for that network. XLM is native, and the USDC is Circle testnet USDC, issuer `GBBD47IF6LWK7P7MDEVSCWR7DPUWV3NY3DTQEVFL4NAT4AQH3ZLLFLA5`.
 
 | What | Link |
 | --- | --- |
-| Pool contract | [CCFAYLDT2DSIRO6PEABX6HQIUOR6GAPWHAYDDU6XCJCBG75BG2EHQPWV](https://lab.stellar.org/r/testnet/contract/CCFAYLDT2DSIRO6PEABX6HQIUOR6GAPWHAYDDU6XCJCBG75BG2EHQPWV) |
-| Token A | [CBTIKFHG7LTIRSKRZK53GAUFUGHMANH2G5T2GFWRHDDCFW7YUE7HNPUZ](https://lab.stellar.org/r/testnet/contract/CBTIKFHG7LTIRSKRZK53GAUFUGHMANH2G5T2GFWRHDDCFW7YUE7HNPUZ) |
-| Token B | [CCBVXSZDKXFZO6UWI2OEAYLUUMEROEQOL2J6UQRN2Y4KDPEWCKUS64JA](https://lab.stellar.org/r/testnet/contract/CCBVXSZDKXFZO6UWI2OEAYLUUMEROEQOL2J6UQRN2Y4KDPEWCKUS64JA) |
-| Add liquidity 1,000,000 / 1,000,000 | [5882d41d](https://stellar.expert/explorer/testnet/tx/5882d41d701ac1be04881ce78015b6de5c1ff14fa2fa73e4331c67e398a763db) |
-| Quote for selling 200,000 at once | 166,666 |
-| Long order, ten slices | [4b478a16](https://stellar.expert/explorer/testnet/tx/4b478a16ac1a59c812eeef457afccf8cf8c58d6aa3bad786b16debc60fd8e647) |
-| Final received | 196,007 |
-| Last slice | [6ce76bd3](https://stellar.expert/explorer/testnet/tx/6ce76bd3d252515551e1ebf32bfd6eb23879fdb173c7e32aab8c464a1caf6287) |
+| drizzle contract | [CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM](https://lab.stellar.org/r/testnet/contract/CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM) |
+| Soroswap router | [CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD](https://lab.stellar.org/r/testnet/contract/CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD) |
+| Soroswap XLM and USDC pair | [CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS](https://lab.stellar.org/r/testnet/contract/CCBX3NZTCQLQFSPG7HBOKL4P2RVPOPVFHDNRTOSCCJWBTPL2GHEH7RQS) |
+| Native XLM contract | [CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC](https://lab.stellar.org/r/testnet/contract/CDLZFC3SYJYDZT7K67VZ75HPJVIEUVNIXF47ZG2FB2RMQQVU2HHGCYSC) |
+| Circle USDC contract | [CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA](https://lab.stellar.org/r/testnet/contract/CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA) |
+| Place the 49,000 XLM order | [aa22cc78](https://stellar.expert/explorer/testnet/tx/aa22cc78343a354957ff8645e5235332db0a6131657d70e6dd2a2d52ddd72fd8) |
+| First slice | [bae0ff03](https://stellar.expert/explorer/testnet/tx/bae0ff03c2a2b63243c2d0d675b635a3ee8dc725e76ed4b86f42318ad6d619f0) |
+| Last slice | [96a359c9](https://stellar.expert/explorer/testnet/tx/96a359c97ebf0b2d85e779179f01f349d8d9d57461fdae311cb8e9fcb0944435) |
+| Final received | 16,928.57 USDC |
 
-The demo script records every slice and every arbitrage buyback, so the numbers above can be checked rather than trusted.
+The full run, every slice and every buyback with its hash, is in `demo-testnet.log`.
 
 ## Start here
 
@@ -58,23 +61,25 @@ stellar contract build
 ./scripts/demo-testnet.sh
 ```
 
-The tests cover the parts that matter. Selling at once moves the price. Slices alone do not beat one big swap. Slices win when the market pushes back. A slice cannot run before its interval. Cancelling refunds what is left, and only the owner can cancel.
+The tests cover the parts that matter. The quote comes from the router. Slices alone do not beat one big swap. Slices win when the market pushes back. A slice cannot run before its interval, and a slice below your floor does not run at all. Cancelling refunds what is left, and only the owner can cancel. The router in the tests is a small stand in that prices and pulls tokens the way Soroswap does. It exists only in the test code. On testnet, drizzle calls the real router.
 
-The demo script deploys two demo tokens and the pool on testnet, seeds a 1,000,000 pool, quotes the instant sale, then runs a 200,000 order in ten slices with an arbitrageur account buying the cheap side back after each slice.
+The demo script deploys drizzle, points it at the Soroswap router with native XLM and Circle USDC, quotes the sale in one trade, then runs it in slices with a second account buying back between them. The accounts are funded by friendbot, and both sides open a USDC trustline first, because that is what receiving USDC on Stellar takes.
 
-There is also a single page in `web/` that lets you move the sale size and see both outcomes side by side.
+There are page previews in `previews/`, four takes on the same numbers with different type and motion. Pick one and it becomes the site.
 
 ## Limits, plainly
 
-This is a hackathon build, not a product. The pool charges no fee, so liquidity providers earn nothing here. There is no keeper network, slices run when someone calls execute. The demo tokens are mock SEP-41 tokens with an admin who can mint, they exist only so the contract can be exercised end to end on testnet. A production version would sit on top of an existing Stellar pool instead of running its own, and would need proper fee handling and audits before touching real money.
+This is a hackathon build, not a product. There is no keeper network, slices run when someone calls execute. One pair is wired up, XLM into USDC, because that is the pair with real depth on Soroswap testnet. The contract takes any router and any two tokens at initialize, so other pairs are a deployment choice, not a rewrite, but I have only proven this one.
 
-The sliced result also depends on other traders showing up. In a dead pool with no flow, drizzle gets you the same price as selling at once, just slower. I would rather say that here than hide it.
+The sliced result depends on other traders showing up. In a dead pool with no flow, drizzle gets you the same price as selling at once, just slower, and you pay the pool fee on every slice either way. I would rather say that here than hide it.
+
+Testnet also resets from time to time, so the contract ids above will eventually go dead. The demo script redeploys everything it owns. It does not redeploy Soroswap, because that part was never mine.
 
 ## Repo layout
 
 | Path | What is in it |
 | --- | --- |
-| `contracts/drizzle` | The pool and long order contract |
-| `contracts/mock-token` | Demo token for testnet |
-| `scripts/demo-testnet.sh` | Full testnet run, prints every id and hash |
-| `web/index.html` | One page explainer with a sale size slider |
+| `contracts/drizzle` | The escrow and slicing contract |
+| `scripts/demo-testnet.sh` | Full testnet run against Soroswap, prints every id and hash |
+| `demo-testnet.log` | The run in the table above, slice by slice |
+| `previews/` | Four page previews to choose from |

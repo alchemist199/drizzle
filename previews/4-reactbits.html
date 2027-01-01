@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>drizzle</title>
+<link href="lib/fonts/fonts.css" rel="stylesheet">
+<style>:root{--bg:#0a1512;--ink:#eef3ec;--dim:#a7b8ab;--acc:#69d2a0;--line:#22362c}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Instrument Sans',sans-serif;overflow-x:clip}
+.aurora{position:fixed;inset:-20% -10% auto;height:70vh;background:radial-gradient(600px 300px at 25% 20%,rgba(105,210,160,.28),transparent 60%),radial-gradient(700px 340px at 80% 10%,rgba(216,178,92,.18),transparent 60%);filter:blur(10px);pointer-events:none}
+main{position:relative;max-width:1040px;margin:auto;padding:48px 28px 72px}nav{display:flex;justify-content:space-between;color:var(--dim);font-size:15px}nav b{color:var(--ink);font-family:'Instrument Serif',serif;font-size:28px;font-weight:400}
+h1{font-family:'Instrument Serif',serif;font-weight:400;font-size:clamp(56px,8vw,104px);line-height:1;margin:64px 0 20px}h1 i{color:var(--acc)}
+.lead{font-size:20px;line-height:1.6;color:#cfdacf;max-width:640px}.cards{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:42px 0}
+.card{border:1px solid var(--line);border-radius:22px;padding:28px;background:rgba(255,255,255,.03);transition:border-color .3s}.card:hover{border-color:var(--acc)}
+.lab{color:var(--dim);font-size:15px}.big{font-family:'Instrument Serif',serif;font-size:clamp(42px,5vw,64px);margin:10px 0}.win .big{color:var(--acc)}
+input{width:100%;accent-color:var(--acc);margin:26px 0 6px}a{color:var(--acc)}.foot{color:var(--dim);line-height:1.7;font-size:15px;word-break:break-all}
+@media(max-width:700px){.cards{grid-template-columns:1fr}}</style></head><body><div class="aurora"></div><main>
+<nav><b>drizzle</b><span>Soroswap pool, Stellar testnet</span></nav>
+<h1>Sell slowly,<br><i>keep the weather.</i></h1>
+<p class="lead">A TWAMM layer over the Soroswap pool that already exists. Your XLM sits in escrow and leaves in ten slices, each one a real swap into Circle USDC.</p>
+<label>You sell <strong id="amt">49,000 XLM</strong></label><input id="range" type="range" min="5000" max="120000" step="1000" value="49000">
+<div class="cards"><section class="card"><div class="lab">all at once, quoted on chain</div><div class="big" id="once">16,601 USDC</div><p>The whole order hits the price at once.</p></section>
+<section class="card win"><div class="lab">ten slices, received on testnet</div><div class="big" id="sliced">16,929 USDC</div><p>About 328 USDC more kept while the market pushed back.</p></section></div>
+<p class="foot">Contract <a href="https://lab.stellar.org/r/testnet/contract/CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM">CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM</a><br>Router CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD</p>
+</main><script src="lib/gsap.min.js"></script><script>
+const R={x:2190000,y:764000};
+function outAmt(a,rx,ry){const f=a*997;return ry*f/(rx*1000+f)}
+function calc(a){const once=outAmt(a,R.x,R.y);let rx=R.x,ry=R.y,tot=0;for(let i=0;i<10;i++){const o=outAmt(a/10,rx,ry);tot+=o;rx+=a/10;ry-=o;const back=o*0.99;const bx=outAmt(back,ry,rx);ry+=back;rx-=bx}return{once,tot}}
+function fmt(n){return n.toLocaleString('en-US',{maximumFractionDigits:0})}
+
+if(!location.search.includes('static'))gsap.from('h1',{y:36,opacity:0,duration:1,ease:'power3.out'});if(!location.search.includes('static'))gsap.from('.card',{y:28,opacity:0,duration:.9,stagger:.14,delay:.2,ease:'power3.out'});
+gsap.to('.aurora',{x:40,y:20,duration:7,repeat:-1,yoyo:true,ease:'sine.inOut'});
+const r=document.getElementById('range');r.oninput=()=>{const a=+r.value;document.getElementById('amt').textContent=fmt(a)+' XLM';const c=calc(a);document.getElementById('once').textContent=fmt(c.once)+' USDC';document.getElementById('sliced').textContent=fmt(c.tot)+' USDC'};
+</script></body></html>
