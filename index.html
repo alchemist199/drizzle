@@ -87,7 +87,7 @@ Native XLM in, Circle testnet USDC out. Place order <a href="https://stellar.exp
 </main>
 <script src="lib/gsap.min.js?v=4"></script>
 <script src="lib/freighter-api.js?v=4"></script>
-<script src="lib/stellar-sdk.js?v=4"></script>
+<script src="lib/stellar-sdk.js?v=5"></script>
 <script>
 var R={x:2190000,y:764000};
 function outAmt(a,rx,ry){var f=a*997;return ry*f/(rx*1000+f)}
@@ -163,7 +163,7 @@ $('place').addEventListener('click',async function(){
   if(res.value)orderId=StellarSdk.scValToNative(res.value);
   $('run').disabled=orderId===null;
   say('Order '+(orderId===null?'placed':'#'+orderId+' placed')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Now run the slices, one every few ledgers.');
- }catch(e){say('That did not go through: '+e.message+'. Check you have at least 10 testnet XLM plus a little for fees.')}
+ }catch(e){say('That did not go through: '+e.message+'. Nothing was signed away, try again.')}
  $('place').disabled=false;
 });
 $('run').addEventListener('click',async function(){
