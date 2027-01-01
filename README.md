@@ -65,7 +65,7 @@ The tests cover the parts that matter. The quote comes from the router. Slices a
 
 The demo script deploys drizzle, points it at the Soroswap router with native XLM and Circle USDC, quotes the sale in one trade, then runs it in slices with a second account buying back between them. The accounts are funded by friendbot, and both sides open a USDC trustline first, because that is what receiving USDC on Stellar takes.
 
-The site is in `web/`. It is plain HTML with GSAP for the motion and Fraunces for the type, no build step. Open `web/index.html` and drag the slider.
+The site is in `web/`, live at https://alchemist199.github.io/drizzle/ . It is plain HTML with GSAP for the motion and Fraunces for the type, no build step. Connect Freighter on testnet there, pick an amount and a slice count, and the page places the order and runs the slices itself while it stays open. Every slice shows its transaction in the history on the page.
 
 ## Limits, plainly
 
