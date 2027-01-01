@@ -37,12 +37,20 @@ h2{font-family:Fraunces,serif;font-weight:400;font-size:clamp(30px,4vw,44px);mar
 a{color:var(--rain);text-underline-offset:3px}
 .honest{max-width:680px;line-height:1.65;font-size:17px}
 footer{margin-top:72px;border-top:1px solid var(--line);padding-top:20px;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+button{font:inherit;font-weight:600;background:var(--rain);color:#fff;border:0;border-radius:99px;padding:12px 22px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rain)}
+.try{border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:26px;background:#faf6ea}
+.try p{line-height:1.6;margin:0 0 16px;max-width:62ch}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+#wallet,#status{font-size:15px;color:var(--soft);word-break:break-all;line-height:1.6}
+#status{margin-top:14px}
 @media(max-width:700px){.grid,.steps{grid-template-columns:1fr}.cell+.cell{border-left:0;padding-left:0}main{padding:36px 20px 56px}}
 </style>
 </head>
 <body>
 <main>
-<nav><b>drizzle</b><span>on Soroswap, Stellar testnet</span></nav>
+<nav><b>drizzle</b><span>on Soroswap, Stellar testnet</span><button id="connect" type="button">Connect wallet</button></nav>
 <h1>Sell a lot. <em>Slowly,</em> like rain.</h1>
 <p class="lead">One big sell pushes the pool price away from you. drizzle escrows the order and swaps it in ten small slices through the real Soroswap XLM and USDC pool, so the market gets time to push back between slices.</p>
 <div class="drops" id="drops" aria-hidden="true"></div>
@@ -52,6 +60,12 @@ footer{margin-top:72px;border-top:1px solid var(--line);padding-top:20px;font-si
 <div class="grid">
 <section class="cell"><div class="lab">all at once, quoted on chain</div><div class="big" id="once">16,601 USDC</div><p>The pool price moves against the whole order at the same time. Nobody gets a chance to trade it back.</p></section>
 <section class="cell win"><div class="lab">ten slices, received on testnet</div><div class="big" id="sliced">16,929 USDC</div><p>About 328 USDC more kept on the same sale, with a second account trading back between slices the way a market does.</p></section>
+</div>
+<h2>Try it yourself</h2>
+<div class="try">
+<p>Connect Freighter on testnet and place a small long order, 10 testnet XLM sold in five slices through the real Soroswap pool. Testnet money only. Need some? The <a href="https://lab.stellar.org/account/fund">Stellar Lab faucet</a> hands it out.</p>
+<div class="row"><button id="place" type="button" disabled>Place a 10 XLM order</button><button id="run" type="button" class="ghost" disabled>Run next slice</button><span id="wallet">No wallet connected yet.</span></div>
+<p id="status" role="status"></p>
 </div>
 <h2>How it goes</h2>
 <div class="steps">
@@ -68,6 +82,8 @@ Native XLM in, Circle testnet USDC out. Place order <a href="https://stellar.exp
 <footer><span>drizzle, a small TWAMM on Stellar</span><span>testnet, so the ids will one day go dead. The demo script redeploys what it owns.</span></footer>
 </main>
 <script src="lib/gsap.min.js"></script>
+<script src="lib/freighter-api.js"></script>
+<script src="lib/stellar-sdk.js"></script>
 <script>
 var R={x:2190000,y:764000};
 function outAmt(a,rx,ry){var f=a*997;return ry*f/(rx*1000+f)}
@@ -83,6 +99,70 @@ gsap.to('.drop',{opacity:1,y:10,duration:.7,stagger:.12,repeat:-1,yoyo:true,ease
 }
 var r=document.getElementById('range');
 r.addEventListener('input',function(){var a=+r.value,c=calc(a);document.getElementById('amt').textContent=fmt(a)+' XLM';document.getElementById('once').textContent=fmt(c.once)+' USDC';document.getElementById('sliced').textContent=fmt(c.tot)+' USDC'});
+var DRIZZLE='CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM';
+var me=null,orderId=null;
+var $=function(id){return document.getElementById(id)};
+function say(t){$('status').innerHTML=t}
+$('connect').addEventListener('click',async function(){
+ try{
+  if(!window.freighterApi){say('Freighter was not found. Install it from freighter.app, then reload.');return}
+  var net=await freighterApi.getNetwork();
+  var access=await freighterApi.requestAccess();
+  if(access.error){say('Freighter said no. Nothing was connected.');return}
+  me=access.address;
+  if(net.network!=='TESTNET'){say('Your Freighter is on '+net.network+'. Switch it to testnet, then connect again.');me=null;return}
+  $('wallet').textContent=me.slice(0,6)+'...'+me.slice(-6)+' on testnet';
+  $('connect').textContent='Connected';
+  $('place').disabled=false;
+  say('Wallet connected. The order below uses 10 testnet XLM.');
+ }catch(e){say('Could not connect. Is Freighter installed and unlocked?')}
+});
+async function call(fn,args){
+ var rpc=new StellarSdk.rpc.Server('https://soroban-testnet.stellar.org');
+ var account=await rpc.getAccount(me);
+ var contract=new StellarSdk.Contract(DRIZZLE);
+ var tx=new StellarSdk.TransactionBuilder(account,{fee:'1000000',networkPassphrase:StellarSdk.Networks.TESTNET})
+  .addOperation(contract.call(fn,...args)).setTimeout(120).build();
+ var sim=await rpc.simulateTransaction(tx);
+ if(StellarSdk.rpc.Api.isSimulationError(sim))throw new Error(sim.error);
+ tx=StellarSdk.rpc.assembleTransaction(tx,sim).build();
+ var signed=await freighterApi.signTransaction(tx.toXDR(),{networkPassphrase:StellarSdk.Networks.TESTNET,address:me});
+ if(signed.error)throw new Error('signing was declined');
+ var sent=await rpc.sendTransaction(StellarSdk.TransactionBuilder.fromXDR(signed.signedTxXdr,StellarSdk.Networks.TESTNET));
+ if(sent.status==='ERROR')throw new Error('the network rejected it');
+ for(var i=0;i<30;i++){
+  await new Promise(function(r){setTimeout(r,2000)});
+  var got=await rpc.getTransaction(sent.hash);
+  if(got.status==='SUCCESS')return{hash:sent.hash,value:got.returnValue};
+  if(got.status==='FAILED')throw new Error('transaction failed on chain');
+ }
+ return{hash:sent.hash,value:null};
+}
+$('place').addEventListener('click',async function(){
+ $('place').disabled=true;say('Placing your order. Freighter will ask you to sign.');
+ try{
+  var args=[new StellarSdk.Address(me).toScVal(),
+   StellarSdk.nativeToScVal(100000000n,{type:'i128'}),
+   StellarSdk.nativeToScVal(5,{type:'u32'}),
+   StellarSdk.nativeToScVal(2,{type:'u32'}),
+   StellarSdk.nativeToScVal(0n,{type:'i128'})];
+  var res=await call('place_order',args);
+  if(res.value)orderId=StellarSdk.scValToNative(res.value);
+  $('run').disabled=orderId===null;
+  say('Order '+(orderId===null?'placed':'#'+orderId+' placed')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Now run the slices, one every few ledgers.');
+ }catch(e){say('That did not go through: '+e.message+'. Check you have at least 10 testnet XLM plus a little for fees.')}
+ $('place').disabled=false;
+});
+$('run').addEventListener('click',async function(){
+ if(orderId===null)return;
+ $('run').disabled=true;say('Running the next slice through Soroswap.');
+ try{
+  var res=await call('execute',[StellarSdk.nativeToScVal(BigInt(orderId),{type:'u64'})]);
+  var got=res.value?Number(StellarSdk.scValToNative(res.value))/10000000:0;
+  say('Slice sold'+(got?', '+got.toFixed(4)+' USDC landed in your wallet':'')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Wait a few ledgers, then run the next one.');
+ }catch(e){say('Slice did not run: '+e.message+'. If it says too early, wait a few seconds and try again.')}
+ $('run').disabled=false;
+});
 </script>
 </body>
 </html>
