@@ -3,16 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
 <title>drizzle, sell a lot slowly</title>
 <meta name="description" content="drizzle spreads one big Stellar sale over time, in small slices through the real Soroswap pool, so the market gets time to push back.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c4 7 8 11 8 16a8 8 0 1 1-16 0c0-5 4-9 8-16z' fill='%232e6f5e'/%3E%3C/svg%3E">
-<link href="lib/fonts/fonts.css" rel="stylesheet">
+<link href="lib/fonts/fonts.css?v=3" rel="stylesheet">
 <style>
 :root{--paper:#f4efe4;--ink:#1c2a22;--rain:#2e6f5e;--line:#d8cfb8;--soft:#5b6a60}
 *{box-sizing:border-box}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
 main{max-width:1080px;margin:auto;padding:52px 28px 72px}
-nav{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:15px;color:var(--soft)}
+nav{display:flex;justify-content:space-between;align-items:center;gap:16px;font-size:15px;color:var(--soft);position:sticky;top:0;background:var(--paper);padding:14px 0;z-index:10;border-bottom:1px solid var(--line)}
 nav b{font-family:Fraunces,serif;font-size:27px;font-weight:600;color:var(--ink)}
 h1{font-family:Fraunces,serif;font-weight:400;font-size:clamp(52px,8vw,104px);line-height:.98;letter-spacing:-.015em;margin:64px 0 22px;max-width:900px}
 h1 em{color:var(--rain)}
@@ -81,9 +84,9 @@ Soroswap router CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD<br>
 Native XLM in, Circle testnet USDC out. Place order <a href="https://stellar.expert/explorer/testnet/tx/aa22cc78343a354957ff8645e5235332db0a6131657d70e6dd2a2d52ddd72fd8">aa22cc78</a>, last slice <a href="https://stellar.expert/explorer/testnet/tx/96a359c97ebf0b2d85e779179f01f349d8d9d57461fdae311cb8e9fcb0944435">96a359c9</a>.</p>
 <footer><span>drizzle, a small TWAMM on Stellar</span><span>testnet, so the ids will one day go dead. The demo script redeploys what it owns.</span></footer>
 </main>
-<script src="lib/gsap.min.js"></script>
-<script src="lib/freighter-api.js"></script>
-<script src="lib/stellar-sdk.js"></script>
+<script src="lib/gsap.min.js?v=3"></script>
+<script src="lib/freighter-api.js?v=3"></script>
+<script src="lib/stellar-sdk.js?v=3"></script>
 <script>
 var R={x:2190000,y:764000};
 function outAmt(a,rx,ry){var f=a*997;return ry*f/(rx*1000+f)}
