@@ -69,7 +69,7 @@ The site is in `web/`. It is plain HTML with GSAP for the motion and Fraunces fo
 
 ## Limits, plainly
 
-This is a hackathon build, not a product. There is no keeper network, slices run when someone calls execute. One pair is wired up, XLM into USDC, because that is the pair with real depth on Soroswap testnet. The contract takes any router and any two tokens at initialize, so other pairs are a deployment choice, not a rewrite, but I have only proven this one.
+This is a hackathon build, not a product. There is no keeper network yet. On the web page the browser itself is the keeper, it runs each slice on its own while the page stays open, and closing the page pauses the order until someone calls execute again. The contract does not care who calls it, the proceeds always go to the owner. One pair is wired up, XLM into USDC, because that is the pair with real depth on Soroswap testnet. The contract takes any router and any two tokens at initialize, so other pairs are a deployment choice, not a rewrite, but I have only proven this one.
 
 The sliced result depends on other traders showing up. In a dead pool with no flow, drizzle gets you the same price as selling at once, just slower, and you pay the pool fee on every slice either way. I would rather say that here than hide it.
 

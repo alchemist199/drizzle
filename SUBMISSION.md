@@ -6,7 +6,7 @@ Selling a big bag into a pool in one trade moves the price against you. drizzle 
 
 It does not run its own pool and it does not issue tokens. This version sits on top of Soroswap, the DEX with a live testnet pool. The router is set at deploy time, so the same design can point at Aquarius, Phoenix or another Stellar DEX with a small adapter for its router. On testnet the run sold 49,000 native XLM into Circle testnet USDC through the real Soroswap XLM and USDC pair. Quoted in one trade before the order, that sale paid 16,600.75 USDC. Run in ten slices through drizzle, with a second account trading back between slices the way a market does, it received 16,928.57 USDC. That is 327.82 USDC more kept on the same sale.
 
-Slicing alone does not create that gain, and the tests say so plainly. The gain comes from time and other traders.
+Slicing alone does not create that gain, and the tests say so plainly. The gain comes from time and other traders. On the web page the slices run by themselves while the page stays open, the browser is the keeper for now, and every slice shows its transaction as it lands.
 
 drizzle contract on testnet: CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM
 Soroswap router: CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD

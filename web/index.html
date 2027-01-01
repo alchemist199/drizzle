@@ -76,15 +76,15 @@ button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rai
 </div>
 <h2>Try it yourself</h2>
 <div class="try">
-<p>Connect Freighter on testnet, pick your own amount and how many slices to spread it over, and place a long order through the real Soroswap pool. Testnet money only. Need some? The <a href="https://lab.stellar.org/account/fund">Stellar Lab faucet</a> hands it out.</p>
+<p>Connect Freighter on testnet, pick your own amount and how many slices to spread it over, and place a long order through the real Soroswap pool. The slices then run by themselves, one every few ledgers, until the order is done. Keep this page open while they run. For now the page itself is the keeper, so closing it pauses the slices. Testnet money only. Need some? The <a href="https://lab.stellar.org/account/fund">Stellar Lab faucet</a> hands it out.</p>
 <div class="fields"><label class="field">Amount to sell<input id="sellamt" type="number" min="1" max="100000" step="any" value="10" inputmode="decimal"><small>testnet XLM, 1 to 100,000</small></label><label class="field">Slices<input id="slices" type="number" min="2" max="50" step="1" value="5" inputmode="numeric"><small>2 to 50, one every few ledgers</small></label></div>
-<div class="row"><button id="place" type="button" disabled>Place order</button><button id="run" type="button" class="ghost" disabled>Run next slice</button><span id="wallet">No wallet connected yet.</span></div>
+<div class="row"><button id="place" type="button" disabled>Place order</button><button id="stop" type="button" class="ghost" disabled>Stop auto slices</button><button id="cancel" type="button" class="ghost" disabled>Cancel order</button><span id="wallet">No wallet connected yet.</span></div>
 <p id="status" role="status"></p><div id="history"></div>
 </div>
 <h2>How it goes</h2>
 <div class="steps">
 <div class="step"><b>Escrow the order</b>You place one long order. The full amount moves into the drizzle contract, with a floor price per slice that you set.</div>
-<div class="step"><b>Slices swap on their own</b>Once each interval passes, anyone can run the next slice. It swaps through the Soroswap router and the proceeds go straight to you, never to the caller.</div>
+<div class="step"><b>Slices swap on their own</b>Once each interval passes, the next slice runs on its own while this page stays open. It swaps through the Soroswap router and the proceeds go straight to you, never to the caller.</div>
 <div class="step"><b>Cancel whenever</b>Change your mind and cancel. Whatever has not sold yet comes back to you.</div>
 </div>
 <h2>The honest part</h2>
@@ -114,7 +114,7 @@ gsap.to('.drop',{opacity:1,y:10,duration:.7,stagger:.12,repeat:-1,yoyo:true,ease
 var r=document.getElementById('range');
 r.addEventListener('input',function(){var a=+r.value,c=calc(a);document.getElementById('amt').textContent=fmt(a)+' XLM';document.getElementById('once').textContent=fmt(c.once)+' USDC';document.getElementById('sliced').textContent=fmt(c.tot)+' USDC'});
 var DRIZZLE='CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM';
-var me=null,orderId=null,orderAmt=0,totalSlices=0,slicesDone=0,totalUsdc=0,hist=[];
+var me=null,orderId=null,orderAmt=0,totalSlices=0,slicesDone=0,totalUsdc=0,hist=[],autoOn=false,keeper=null,autoTimer=null;
 var $=function(id){return document.getElementById(id)};
 function say(t){$('status').innerHTML=t}
 function topSay(t){var el=$('topstatus');el.style.display='block';el.innerHTML=t;say(t)}
@@ -140,18 +140,24 @@ $('connect').addEventListener('click',async function(){
   btn.disabled=false;btn.textContent='Connect wallet';
  }
 });
-async function call(fn,args){
+async function call(fn,args,signer){
  var rpc=new StellarSdk.rpc.Server('https://soroban-testnet.stellar.org');
- var account=await rpc.getAccount(me);
+ var source=signer?signer.publicKey():me;
+ var account=await rpc.getAccount(source);
  var contract=new StellarSdk.Contract(DRIZZLE);
  var tx=new StellarSdk.TransactionBuilder(account,{fee:'1000000',networkPassphrase:StellarSdk.Networks.TESTNET})
   .addOperation(contract.call(fn,...args)).setTimeout(120).build();
  var sim=await rpc.simulateTransaction(tx);
  if(StellarSdk.rpc.Api.isSimulationError(sim))throw new Error(sim.error);
  tx=StellarSdk.rpc.assembleTransaction(tx,sim).build();
- var signed=await freighterApi.signTransaction(tx.toXDR(),{networkPassphrase:StellarSdk.Networks.TESTNET,address:me});
- if(signed.error)throw new Error('signing was declined');
- var sent=await rpc.sendTransaction(StellarSdk.TransactionBuilder.fromXDR(signed.signedTxXdr,StellarSdk.Networks.TESTNET));
+ var signedXdr;
+ if(signer){tx.sign(signer);signedXdr=tx.toXDR()}
+ else{
+  var signed=await freighterApi.signTransaction(tx.toXDR(),{networkPassphrase:StellarSdk.Networks.TESTNET,address:me});
+  if(signed.error)throw new Error('signing was declined');
+  signedXdr=signed.signedTxXdr;
+ }
+ var sent=await rpc.sendTransaction(StellarSdk.TransactionBuilder.fromXDR(signedXdr,StellarSdk.Networks.TESTNET));
  if(sent.status==='ERROR')throw new Error('the network rejected it');
  for(var i=0;i<30;i++){
   await new Promise(function(r){setTimeout(r,2000)});
@@ -182,24 +188,89 @@ $('place').addEventListener('click',async function(){
   var res=await call('place_order',args);
   if(res.value)orderId=StellarSdk.scValToNative(res.value);
   orderAmt=amt;totalSlices=slices;slicesDone=0;totalUsdc=0;hist=[];renderHist();
-  $('run').disabled=orderId===null;
-  say('Order '+(orderId===null?'placed':'#'+orderId+' placed')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Now run the slices, one every few ledgers.');
+  $('cancel').disabled=orderId===null;
+  say('Order '+(orderId===null?'placed':'#'+orderId+' placed')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Slices now run on their own, keep this page open.');
+  if(orderId!==null)startAuto();
  }catch(e){say('That did not go through: '+e.message+'. Nothing was signed away, try again.')}
  $('place').disabled=false;
 });
-$('run').addEventListener('click',async function(){
+
+function sleep(ms){return new Promise(function(r){setTimeout(r,ms)})}
+async function ensureKeeper(){
+ if(keeper)return keeper;
+ keeper=StellarSdk.Keypair.random();
+ say('Setting up the keeper in this page. It only pays the tiny testnet fee to run each slice, the USDC always goes to your wallet.');
+ var res=await fetch('https://friendbot.stellar.org/?addr='+encodeURIComponent(keeper.publicKey()));
+ if(!res.ok)throw new Error('friendbot did not fund the keeper');
+ var rpc=new StellarSdk.rpc.Server('https://soroban-testnet.stellar.org');
+ for(var i=0;i<15;i++){try{await rpc.getAccount(keeper.publicKey());return keeper}catch(e){await sleep(2000)}}
+ throw new Error('keeper account is not ready yet');
+}
+async function runOneSlice(){
+ var res=await call('execute',[StellarSdk.nativeToScVal(BigInt(orderId),{type:'u64'})],keeper);
+ var got=res.value?Number(StellarSdk.scValToNative(res.value))/10000000:0;
+ slicesDone++;totalUsdc+=got;
+ var per=Math.floor(orderAmt*10000000/totalSlices)/10000000;
+ var xlmSold=slicesDone===totalSlices?orderAmt-per*(totalSlices-1):per;
+ hist.push({n:slicesDone,xlm:xlmSold,usdc:got,hash:res.hash});renderHist();
+ return got;
+}
+async function autoLoop(){
+ var fails=0;
+ while(autoOn&&slicesDone<totalSlices){
+  try{
+   var got=await runOneSlice();fails=0;
+   if(slicesDone>=totalSlices){
+    say('Done. All '+totalSlices+' slices sold, '+totalUsdc.toFixed(4)+' USDC landed in your wallet in total. Every slice is in the history above with its transaction.');
+    break;
+   }
+   say('Slice '+slicesDone+' of '+totalSlices+' sold, '+got.toFixed(4)+' USDC landed in your wallet. Total so far '+totalUsdc.toFixed(4)+' USDC. Next slice runs on its own in a few ledgers, keep this page open.');
+   await sleep(12000);
+  }catch(e){
+   var msg=String(e&&e.message||e);
+   if(/TooEarly|too early|Error\(Contract, #6\)/i.test(msg)){
+    say('Waiting for the next slice window. '+(slicesDone)+' of '+totalSlices+' slices done so far, keep this page open.');
+    await sleep(6000);continue;
+   }
+   fails++;
+   if(fails>=5){
+    say('Auto slices paused after repeated errors: '+msg+'. Your order is still escrowed on chain. Press Place order is not needed, reload and the order stays, or cancel it to get the unsold part back.');
+    break;
+   }
+   say('A slice did not run yet: '+msg+'. Retrying on its own.');
+   await sleep(8000);
+  }
+ }
+ autoOn=false;$('stop').disabled=true;
+ if(slicesDone>=totalSlices)$('cancel').disabled=true;
+}
+async function startAuto(){
+ if(autoOn||orderId===null)return;
+ autoOn=true;$('stop').disabled=false;
+ try{await ensureKeeper()}catch(e){
+  autoOn=false;$('stop').disabled=true;
+  say('Order placed, but the keeper in this page could not start: '+e.message+'. Keep the page open and place a new order, or cancel this one to get it back.');
+  return;
+ }
+ if(autoOn)autoLoop();
+}
+$('stop').addEventListener('click',function(){
+ autoOn=false;$('stop').disabled=true;
+ say('Auto slices stopped at '+slicesDone+' of '+totalSlices+'. The unsold part stays escrowed in the contract. Cancel the order to get it back, or place a new order.');
+});
+$('cancel').addEventListener('click',async function(){
  if(orderId===null)return;
- $('run').disabled=true;say('Running the next slice through Soroswap.');
+ autoOn=false;$('stop').disabled=true;$('cancel').disabled=true;
+ say('Cancelling the order. Freighter will ask you to sign, the unsold part comes back to your wallet.');
  try{
-  var res=await call('execute',[StellarSdk.nativeToScVal(BigInt(orderId),{type:'u64'})]);
-  var got=res.value?Number(StellarSdk.scValToNative(res.value))/10000000:0;
-  slicesDone++;totalUsdc+=got;
-  var per=Math.floor(orderAmt*10000000/totalSlices)/10000000;
-  var xlmSold=slicesDone===totalSlices?orderAmt-per*(totalSlices-1):per;
-  hist.push({n:slicesDone,xlm:xlmSold,usdc:got,hash:res.hash});renderHist();
-  say('Slice '+slicesDone+' of '+totalSlices+' sold'+(got?', '+got.toFixed(4)+' USDC landed in your wallet':'')+'. Total so far '+totalUsdc.toFixed(4)+' USDC. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>.'+(slicesDone>=totalSlices?' That was the last slice.':' Wait a few ledgers, then run the next one.'));
- }catch(e){say('Slice did not run: '+e.message+'. If it says too early, wait a few seconds and try again.')}
- $('run').disabled=false;
+  var res=await call('cancel',[new StellarSdk.Address(me).toScVal(),StellarSdk.nativeToScVal(BigInt(orderId),{type:'u64'})]);
+  var back=res.value?Number(StellarSdk.scValToNative(res.value))/10000000:0;
+  say('Order #'+orderId+' cancelled'+(back?', '+back.toLocaleString('en-US',{maximumFractionDigits:7})+' XLM came back to your wallet':'')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>.');
+  orderId=null;
+ }catch(e){
+  say('Cancel did not go through: '+e.message+'. The order is still escrowed, try again.');
+  $('cancel').disabled=false;
+ }
 });
 </script>
 </body>
