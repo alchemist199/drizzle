@@ -2,98 +2,87 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>drizzle, sell slowly on Stellar</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>drizzle, sell a lot slowly</title>
+<meta name="description" content="drizzle spreads one big Stellar sale over time, in small slices through the real Soroswap pool, so the market gets time to push back.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c4 7 8 11 8 16a8 8 0 1 1-16 0c0-5 4-9 8-16z' fill='%232e6f5e'/%3E%3C/svg%3E">
+<link href="lib/fonts/fonts.css" rel="stylesheet">
 <style>
-  :root { --ink:#14201a; --paper:#f6f3ea; --green:#1d7a4f; --soft:#e7e0cd; }
-  * { box-sizing:border-box; }
-  body { margin:0; font-family:Georgia, 'Times New Roman', serif; background:var(--paper); color:var(--ink); }
-  main { max-width:880px; margin:0 auto; padding:64px 24px 80px; }
-  .mark { font-size:15px; letter-spacing:.18em; text-transform:uppercase; color:var(--green); }
-  h1 { font-size:56px; line-height:1.05; margin:18px 0 16px; font-weight:400; }
-  h1 em { color:var(--green); }
-  p.lead { font-size:20px; line-height:1.55; max-width:620px; }
-  .cards { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:44px 0; }
-  @media (max-width:640px){ .cards{grid-template-columns:1fr} h1{font-size:40px} }
-  .card { background:#fffdf6; border:1px solid var(--soft); border-radius:14px; padding:26px; }
-  .card h2 { font-size:16px; margin:0 0 10px; font-weight:400; letter-spacing:.06em; text-transform:uppercase; }
-  .big { font-size:42px; margin:6px 0; }
-  .card p { line-height:1.55; margin:0; }
-  .win { border-color:var(--green); box-shadow:0 12px 32px rgba(29,122,79,.12); }
-  .win .big { color:var(--green); }
-  label { display:block; margin:22px 0 8px; font-size:15px; }
-  input[type=range] { width:100%; accent-color:var(--green); }
-  table { width:100%; border-collapse:collapse; margin:28px 0; font-size:16px; }
-  td, th { text-align:left; padding:10px 8px; border-bottom:1px solid var(--soft); }
-  a { color:var(--green); }
-  .note { font-size:15px; line-height:1.6; color:#4a554d; }
-  code { font-family:ui-monospace, monospace; font-size:13px; word-break:break-all; }
+:root{--paper:#f4efe4;--ink:#1c2a22;--rain:#2e6f5e;--line:#d8cfb8;--soft:#5b6a60}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:'Instrument Sans',system-ui,sans-serif;overflow-x:clip}
+main{max-width:1080px;margin:auto;padding:52px 28px 72px}
+nav{display:flex;justify-content:space-between;align-items:baseline;gap:16px;font-size:15px;color:var(--soft)}
+nav b{font-family:Fraunces,serif;font-size:27px;font-weight:600;color:var(--ink)}
+h1{font-family:Fraunces,serif;font-weight:400;font-size:clamp(52px,8vw,104px);line-height:.98;letter-spacing:-.015em;margin:64px 0 22px;max-width:900px}
+h1 em{color:var(--rain)}
+.lead{font-size:20px;line-height:1.55;max-width:640px;margin:0}
+.drops{display:flex;gap:10px;margin:44px 0 10px}
+.drop{width:9px;height:26px;border-radius:99px;background:var(--rain);opacity:.25}
+label{font-size:16px}label strong{font-family:Fraunces,serif;font-size:20px}
+input{width:100%;accent-color:var(--rain);margin:16px 0 6px;height:28px;cursor:pointer}
+.note{font-size:14px;color:var(--soft);margin:0 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);margin-top:30px}
+.cell{padding:28px 28px 28px 0;border-bottom:1px solid var(--line)}
+.cell+.cell{padding-left:28px;border-left:1px solid var(--line)}
+.lab{font-size:15px;color:var(--soft)}
+.big{font-family:Fraunces,serif;font-size:clamp(40px,5vw,64px);line-height:1.05;margin:8px 0}
+.win .big{color:var(--rain)}
+.cell p{line-height:1.55;margin:0;max-width:42ch}
+h2{font-family:Fraunces,serif;font-weight:400;font-size:clamp(30px,4vw,44px);margin:64px 0 8px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:28px;margin-top:24px}
+.step{border-top:2px solid var(--rain);padding-top:16px;line-height:1.6}
+.step b{font-family:Fraunces,serif;font-size:19px;display:block;margin-bottom:6px}
+.proof{line-height:1.9;font-size:15px;color:#46554b;word-break:break-all}
+a{color:var(--rain);text-underline-offset:3px}
+.honest{max-width:680px;line-height:1.65;font-size:17px}
+footer{margin-top:72px;border-top:1px solid var(--line);padding-top:20px;font-size:14px;color:var(--soft);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+@media(max-width:700px){.grid,.steps{grid-template-columns:1fr}.cell+.cell{border-left:0;padding-left:0}main{padding:36px 20px 56px}}
 </style>
 </head>
 <body>
 <main>
-  <div class="mark">drizzle &middot; Stellar testnet</div>
-  <h1>Sell a lot, <em>slowly.</em></h1>
-  <p class="lead">If you sell a big bag into a small pool in one trade, the price runs away from you. drizzle escrows the order and sells it in small slices, one every few ledgers, so the market gets time to push back between slices.</p>
-
-  <label for="amount">Try it. Pool holds 1,000,000 of each token, price starts at 1 to 1. You sell <strong id="amountLabel">200,000</strong>.</label>
-  <input id="amount" type="range" min="10000" max="500000" step="10000" value="200000">
-
-  <div class="cards">
-    <section class="card">
-      <h2>All at once</h2>
-      <div class="big" id="onceOut">166,666</div>
-      <p id="onceNote">You keep about 83 percent of the starting price. The pool price ends near 0.69.</p>
-    </section>
-    <section class="card win">
-      <h2>In ten slices</h2>
-      <div class="big" id="sliceOut">196,007</div>
-      <p id="sliceNote">With other traders buying the cheap side back between slices, you keep about 98 percent.</p>
-    </section>
-  </div>
-
-  <p class="note">The second number is not magic. Slicing alone changes nothing, and the contract tests prove that. The gain comes from time. Between slices, arbitrageurs and ordinary buyers see a cheap price and trade it back up. Your next slice then sells into a healthier pool.</p>
-
-  <h2>How it works</h2>
-  <table>
-    <tr><th>Step</th><th>What happens</th></tr>
-    <tr><td>1</td><td>You place a long order. The full amount moves into escrow in the contract.</td></tr>
-    <tr><td>2</td><td>Anyone can execute the next slice once its interval has passed. Proceeds go straight to you.</td></tr>
-    <tr><td>3</td><td>You can cancel at any time and get back whatever has not sold yet.</td></tr>
-  </table>
-
-  <h2>On testnet</h2>
-  <p class="note" id="chain">Contract and transaction links are in the README. The demo there sells 200,000 in ten slices against a 1,000,000 pool, with an arbitrageur account buying back after each slice, and records every transaction.</p>
+<nav><b>drizzle</b><span>on Soroswap, Stellar testnet</span></nav>
+<h1>Sell a lot. <em>Slowly,</em> like rain.</h1>
+<p class="lead">One big sell pushes the pool price away from you. drizzle escrows the order and swaps it in ten small slices through the real Soroswap XLM and USDC pool, so the market gets time to push back between slices.</p>
+<div class="drops" id="drops" aria-hidden="true"></div>
+<label for="range">You sell <strong id="amt">49,000 XLM</strong></label>
+<input id="range" type="range" min="5000" max="120000" step="1000" value="49000">
+<p class="note">Drag it. The numbers below move with the pool math. At 49,000 they are the actual testnet run.</p>
+<div class="grid">
+<section class="cell"><div class="lab">all at once, quoted on chain</div><div class="big" id="once">16,601 USDC</div><p>The pool price moves against the whole order at the same time. Nobody gets a chance to trade it back.</p></section>
+<section class="cell win"><div class="lab">ten slices, received on testnet</div><div class="big" id="sliced">16,929 USDC</div><p>About 328 USDC more kept on the same sale, with a second account trading back between slices the way a market does.</p></section>
+</div>
+<h2>How it goes</h2>
+<div class="steps">
+<div class="step"><b>Escrow the order</b>You place one long order. The full amount moves into the drizzle contract, with a floor price per slice that you set.</div>
+<div class="step"><b>Slices swap on their own</b>Once each interval passes, anyone can run the next slice. It swaps through the Soroswap router and the proceeds go straight to you, never to the caller.</div>
+<div class="step"><b>Cancel whenever</b>Change your mind and cancel. Whatever has not sold yet comes back to you.</div>
+</div>
+<h2>The honest part</h2>
+<p class="honest">Slicing alone creates nothing. If nobody trades between your slices, ten small sells land in almost exactly the same place as one big sell, and there is a test in the repo that proves it. The gain comes from time, and from other people trading while you wait. In a dead pool, drizzle just sells slower.</p>
+<h2>Check it yourself</h2>
+<p class="proof">drizzle contract <a href="https://lab.stellar.org/r/testnet/contract/CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM">CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM</a><br>
+Soroswap router CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD<br>
+Native XLM in, Circle testnet USDC out. Place order <a href="https://stellar.expert/explorer/testnet/tx/aa22cc78343a354957ff8645e5235332db0a6131657d70e6dd2a2d52ddd72fd8">aa22cc78</a>, last slice <a href="https://stellar.expert/explorer/testnet/tx/96a359c97ebf0b2d85e779179f01f349d8d9d57461fdae311cb8e9fcb0944435">96a359c9</a>.</p>
+<footer><span>drizzle, a small TWAMM on Stellar</span><span>testnet, so the ids will one day go dead. The demo script redeploys what it owns.</span></footer>
 </main>
+<script src="lib/gsap.min.js"></script>
 <script>
-  const fmt = n => Math.round(n).toLocaleString('en-US');
-  function quote(reserveIn, reserveOut, amountIn) {
-    return reserveOut * amountIn / (reserveIn + amountIn);
-  }
-  function update() {
-    const amount = Number(document.getElementById('amount').value);
-    document.getElementById('amountLabel').textContent = fmt(amount);
-    const once = quote(1000000, 1000000, amount);
-    document.getElementById('onceOut').textContent = fmt(once);
-    document.getElementById('onceNote').textContent =
-      'You keep about ' + Math.round(once / amount * 100) + ' percent of the starting price.';
-    // Ten slices, pool rebalanced back to even after each one.
-    let ra = 1000000, rb = 1000000, got = 0;
-    const slice = amount / 10;
-    for (let i = 0; i < 10; i++) {
-      const out = quote(ra, rb, slice);
-      got += out; ra += slice; rb -= out;
-      const need = (ra - rb) / 2;
-      const cost = rb * need / (ra - need);
-      ra -= need; rb += cost;
-    }
-    document.getElementById('sliceOut').textContent = fmt(got);
-    document.getElementById('sliceNote').textContent =
-      'With other traders buying the cheap side back between slices, you keep about ' +
-      Math.round(got / amount * 100) + ' percent.';
-  }
-  document.getElementById('amount').addEventListener('input', update);
-  update();
+var R={x:2190000,y:764000};
+function outAmt(a,rx,ry){var f=a*997;return ry*f/(rx*1000+f)}
+function calc(a){var once=outAmt(a,R.x,R.y),rx=R.x,ry=R.y,tot=0,i,o,back,bx;for(i=0;i<10;i++){o=outAmt(a/10,rx,ry);tot+=o;rx+=a/10;ry-=o;back=o*0.99;bx=outAmt(back,ry,rx);ry+=back;rx-=bx}return{once:once,tot:tot}}
+function fmt(n){return n.toLocaleString('en-US',{maximumFractionDigits:0})}
+var drops=document.getElementById('drops'),i,d;
+for(i=0;i<10;i++){d=document.createElement('div');d.className='drop';drops.appendChild(d)}
+var calm=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+if(window.gsap&&!calm&&!location.search.includes('static')){
+gsap.from('h1',{y:44,opacity:0,duration:1,ease:'power3.out'});
+gsap.from('.lead',{y:24,opacity:0,duration:.9,delay:.15,ease:'power3.out'});
+gsap.to('.drop',{opacity:1,y:10,duration:.7,stagger:.12,repeat:-1,yoyo:true,ease:'sine.inOut'});
+}
+var r=document.getElementById('range');
+r.addEventListener('input',function(){var a=+r.value,c=calc(a);document.getElementById('amt').textContent=fmt(a)+' XLM';document.getElementById('once').textContent=fmt(c.once)+' USDC';document.getElementById('sliced').textContent=fmt(c.tot)+' USDC'});
 </script>
 </body>
 </html>
