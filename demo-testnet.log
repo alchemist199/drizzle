@@ -1,0 +1,70 @@
+lp GDUNSEXSI4PJA3ZSKOMCCTCC5ESYKO344OW2VRBJDCKLKT5OFL74QOGL
+seller GD3I2RLQUILWCWWY3U2IKU2L25XNBOTMEZNXTUGW6HH627OTKKD2GJHK
+arb GC3LB64DFY5EUPASN4WEKCQXTTKZ3CIKDJUHOTNIL5UDKQ35QNM2ZIMF
+token_a CBTIKFHG7LTIRSKRZK53GAUFUGHMANH2G5T2GFWRHDDCFW7YUE7HNPUZ
+token_b CCBVXSZDKXFZO6UWI2OEAYLUUMEROEQOL2J6UQRN2Y4KDPEWCKUS64JA
+pool CCFAYLDT2DSIRO6PEABX6HQIUOR6GAPWHAYDDU6XCJCBG75BG2EHQPWV
+add liquidity 1000000 / 1000000
+null
+tx/5882d41d701ac1be04881ce78015b6de5c1ff14fa2fa73e4331c67e398a763db
+quote selling 200000 at once
+"166666"
+place long order 200000 in 10 slices
+1
+tx/4b478a16ac1a59c812eeef457afccf8cf8c58d6aa3bad786b16debc60fd8e647
+slice 1
+"19607"
+tx/574a3c00e7b5846247732cb03d7bc78cf279e3fed28a34d4d54cd9ff42dcddae
+reserves ["1020000","980393"]
+arb buys back with 19411
+slice 2
+"19600"
+tx/ea58d6402393ce26bb874a1a44349211d74dc10e4b98d6974f040878fa517ed6
+reserves ["1020197","980204"]
+arb buys back with 19597
+slice 3
+"19600"
+tx/2e065f40a6f449f81baaf889c7026a80bfc93f72978672eae0cb470cb7e3fc86
+reserves ["1020201","980201"]
+arb buys back with 19601
+slice 4
+"19600"
+tx/6b2fe3e845b061761cde74973ad9c3124fa56a9def3398405a86155bfcfb00b2
+reserves ["1020201","980202"]
+arb buys back with 19600
+slice 5
+"19600"
+tx/46fccdbc6707b31791c242851b4ef9cd6a3e1e5ca244bb40a9ecbd2003cf8ca5
+reserves ["1020202","980202"]
+arb buys back with 19601
+slice 6
+"19600"
+tx/ce199258160adb0e11b2236b6dcaba048505689949c55bf737c110ed9b7e8c6c
+reserves ["1020202","980203"]
+arb buys back with 19600
+slice 7
+"19600"
+tx/ae0752ade2e8336fab1b19c581914aa8d81212b1e247600f8f5f87c4bfcff812
+reserves ["1020203","980203"]
+arb buys back with 19601
+slice 8
+"19600"
+tx/cc66a6979ce53fcc0fdfa1a415cd8066876919a1776179fe866a1d0e0adc7b8b
+reserves ["1020203","980204"]
+arb buys back with 19600
+slice 9
+"19600"
+tx/1b20794ad9ca86d889469e8193c1d364ee31a98f2593b33b8cd39e5a637f3f59
+reserves ["1020204","980204"]
+arb buys back with 19601
+slice 10
+"19600"
+tx/6ce76bd3d252515551e1ebf32bfd6eb23879fdb173c7e32aab8c464a1caf6287
+reserves ["1020204","980205"]
+arb buys back with 19600
+final order
+{"done":true,"interval":1,"next_ledger":6551573,"owner":"GD3I2RLQUILWCWWY3U2IKU2L25XNBOTMEZNXTUGW6HH627OTKKD2GJHK","received":"196007","sell_a":true,"slice":"20000","slices_left":0,"sold":"200000","total":"200000"}
+seller token b balance
+"196007"
+final reserves
+["1000205","999805"]
