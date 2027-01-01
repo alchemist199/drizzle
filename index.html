@@ -9,7 +9,7 @@
 <title>drizzle, sell a lot slowly</title>
 <meta name="description" content="drizzle spreads one big Stellar sale over time, in small slices through the real Soroswap pool, so the market gets time to push back.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 3c4 7 8 11 8 16a8 8 0 1 1-16 0c0-5 4-9 8-16z' fill='%232e6f5e'/%3E%3C/svg%3E">
-<link href="lib/fonts/fonts.css?v=3" rel="stylesheet">
+<link href="lib/fonts/fonts.css?v=4" rel="stylesheet">
 <style>
 :root{--paper:#f4efe4;--ink:#1c2a22;--rain:#2e6f5e;--line:#d8cfb8;--soft:#5b6a60}
 *{box-sizing:border-box}
@@ -54,6 +54,7 @@ button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rai
 <body>
 <main>
 <nav><b>drizzle</b><span>on Soroswap, Stellar testnet</span><button id="connect" type="button">Connect wallet</button></nav>
+<p id="topstatus" role="status" style="display:none;margin:14px 0 0;padding:12px 16px;border:1px solid var(--rain);border-radius:12px;background:#faf6ea;font-size:15px;line-height:1.5"></p>
 <h1>Sell a lot. <em>Slowly,</em> like rain.</h1>
 <p class="lead">One big sell pushes the pool price away from you. drizzle escrows the order and swaps it in ten small slices through the real Soroswap XLM and USDC pool, so the market gets time to push back between slices.</p>
 <div class="drops" id="drops" aria-hidden="true"></div>
@@ -84,9 +85,9 @@ Soroswap router CCJUD55AG6W5HAI5LRVNKAE5WDP5XGZBUDS5WNTIVDU7O264UZZE7BRD<br>
 Native XLM in, Circle testnet USDC out. Place order <a href="https://stellar.expert/explorer/testnet/tx/aa22cc78343a354957ff8645e5235332db0a6131657d70e6dd2a2d52ddd72fd8">aa22cc78</a>, last slice <a href="https://stellar.expert/explorer/testnet/tx/96a359c97ebf0b2d85e779179f01f349d8d9d57461fdae311cb8e9fcb0944435">96a359c9</a>.</p>
 <footer><span>drizzle, a small TWAMM on Stellar</span><span>testnet, so the ids will one day go dead. The demo script redeploys what it owns.</span></footer>
 </main>
-<script src="lib/gsap.min.js?v=3"></script>
-<script src="lib/freighter-api.js?v=3"></script>
-<script src="lib/stellar-sdk.js?v=3"></script>
+<script src="lib/gsap.min.js?v=4"></script>
+<script src="lib/freighter-api.js?v=4"></script>
+<script src="lib/stellar-sdk.js?v=4"></script>
 <script>
 var R={x:2190000,y:764000};
 function outAmt(a,rx,ry){var f=a*997;return ry*f/(rx*1000+f)}
@@ -106,19 +107,28 @@ var DRIZZLE='CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM';
 var me=null,orderId=null;
 var $=function(id){return document.getElementById(id)};
 function say(t){$('status').innerHTML=t}
+function topSay(t){var el=$('topstatus');el.style.display='block';el.innerHTML=t;say(t)}
+function withTimeout(promise,ms){return Promise.race([promise,new Promise(function(_,rej){setTimeout(function(){rej(new Error('timeout'))},ms)})])}
 $('connect').addEventListener('click',async function(){
+ var btn=$('connect');btn.disabled=true;btn.textContent='Connecting...';
+ topSay('Asking Freighter to connect. If a Freighter window opens, approve it there.');
  try{
-  if(!window.freighterApi){say('Freighter was not found. Install it from freighter.app, then reload.');return}
-  var net=await freighterApi.getNetwork();
-  var access=await freighterApi.requestAccess();
-  if(access.error){say('Freighter said no. Nothing was connected.');return}
+  if(!window.freighterApi)throw new Error('library');
+  var conn=await withTimeout(freighterApi.isConnected(),4000);
+  if(!conn||!conn.isConnected){topSay('Freighter was not found in this browser. Install it from <a href="https://www.freighter.app/">freighter.app</a>, unlock it, set it to testnet, then reload this page and connect again.');btn.disabled=false;btn.textContent='Connect wallet';return}
+  var access=await withTimeout(freighterApi.requestAccess(),60000);
+  if(access.error){topSay('Freighter said no. Nothing was connected. Click Connect wallet and approve in Freighter.');btn.disabled=false;btn.textContent='Connect wallet';return}
   me=access.address;
-  if(net.network!=='TESTNET'){say('Your Freighter is on '+net.network+'. Switch it to testnet, then connect again.');me=null;return}
+  var net=await withTimeout(freighterApi.getNetwork(),10000);
+  if(net.network!=='TESTNET'){topSay('Your Freighter is on '+net.network+'. Switch it to testnet in Freighter, then connect again.');me=null;btn.disabled=false;btn.textContent='Connect wallet';return}
   $('wallet').textContent=me.slice(0,6)+'...'+me.slice(-6)+' on testnet';
-  $('connect').textContent='Connected';
+  btn.textContent='Connected';btn.disabled=false;
   $('place').disabled=false;
-  say('Wallet connected. The order below uses 10 testnet XLM.');
- }catch(e){say('Could not connect. Is Freighter installed and unlocked?')}
+  topSay('Wallet connected: '+me.slice(0,6)+'...'+me.slice(-6)+' on testnet. Scroll to Try it yourself and place the 10 XLM order.');
+ }catch(e){
+  topSay('Could not connect. Freighter did not answer. Make sure the Freighter extension is installed, unlocked, and set to testnet, then reload and try again. Get it at <a href="https://www.freighter.app/">freighter.app</a>.');
+  btn.disabled=false;btn.textContent='Connect wallet';
+ }
 });
 async function call(fn,args){
  var rpc=new StellarSdk.rpc.Server('https://soroban-testnet.stellar.org');
