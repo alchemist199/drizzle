@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>drizzle, sell slowly on Stellar</title>
+<style>
+  :root { --ink:#14201a; --paper:#f6f3ea; --green:#1d7a4f; --soft:#e7e0cd; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:Georgia, 'Times New Roman', serif; background:var(--paper); color:var(--ink); }
+  main { max-width:880px; margin:0 auto; padding:64px 24px 80px; }
+  .mark { font-size:15px; letter-spacing:.18em; text-transform:uppercase; color:var(--green); }
+  h1 { font-size:56px; line-height:1.05; margin:18px 0 16px; font-weight:400; }
+  h1 em { color:var(--green); }
+  p.lead { font-size:20px; line-height:1.55; max-width:620px; }
+  .cards { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin:44px 0; }
+  @media (max-width:640px){ .cards{grid-template-columns:1fr} h1{font-size:40px} }
+  .card { background:#fffdf6; border:1px solid var(--soft); border-radius:14px; padding:26px; }
+  .card h2 { font-size:16px; margin:0 0 10px; font-weight:400; letter-spacing:.06em; text-transform:uppercase; }
+  .big { font-size:42px; margin:6px 0; }
+  .card p { line-height:1.55; margin:0; }
+  .win { border-color:var(--green); box-shadow:0 12px 32px rgba(29,122,79,.12); }
+  .win .big { color:var(--green); }
+  label { display:block; margin:22px 0 8px; font-size:15px; }
+  input[type=range] { width:100%; accent-color:var(--green); }
+  table { width:100%; border-collapse:collapse; margin:28px 0; font-size:16px; }
+  td, th { text-align:left; padding:10px 8px; border-bottom:1px solid var(--soft); }
+  a { color:var(--green); }
+  .note { font-size:15px; line-height:1.6; color:#4a554d; }
+  code { font-family:ui-monospace, monospace; font-size:13px; word-break:break-all; }
+</style>
+</head>
+<body>
+<main>
+  <div class="mark">drizzle &middot; Stellar testnet</div>
+  <h1>Sell a lot, <em>slowly.</em></h1>
+  <p class="lead">If you sell a big bag into a small pool in one trade, the price runs away from you. drizzle escrows the order and sells it in small slices, one every few ledgers, so the market gets time to push back between slices.</p>
+
+  <label for="amount">Try it. Pool holds 1,000,000 of each token, price starts at 1 to 1. You sell <strong id="amountLabel">200,000</strong>.</label>
+  <input id="amount" type="range" min="10000" max="500000" step="10000" value="200000">
+
+  <div class="cards">
+    <section class="card">
+      <h2>All at once</h2>
+      <div class="big" id="onceOut">166,666</div>
+      <p id="onceNote">You keep about 83 percent of the starting price. The pool price ends near 0.69.</p>
+    </section>
+    <section class="card win">
+      <h2>In ten slices</h2>
+      <div class="big" id="sliceOut">196,007</div>
+      <p id="sliceNote">With other traders buying the cheap side back between slices, you keep about 98 percent.</p>
+    </section>
+  </div>
+
+  <p class="note">The second number is not magic. Slicing alone changes nothing, and the contract tests prove that. The gain comes from time. Between slices, arbitrageurs and ordinary buyers see a cheap price and trade it back up. Your next slice then sells into a healthier pool.</p>
+
+  <h2>How it works</h2>
+  <table>
+    <tr><th>Step</th><th>What happens</th></tr>
+    <tr><td>1</td><td>You place a long order. The full amount moves into escrow in the contract.</td></tr>
+    <tr><td>2</td><td>Anyone can execute the next slice once its interval has passed. Proceeds go straight to you.</td></tr>
+    <tr><td>3</td><td>You can cancel at any time and get back whatever has not sold yet.</td></tr>
+  </table>
+
+  <h2>On testnet</h2>
+  <p class="note" id="chain">Contract and transaction links are in the README. The demo there sells 200,000 in ten slices against a 1,000,000 pool, with an arbitrageur account buying back after each slice, and records every transaction.</p>
+</main>
+<script>
+  const fmt = n => Math.round(n).toLocaleString('en-US');
+  function quote(reserveIn, reserveOut, amountIn) {
+    return reserveOut * amountIn / (reserveIn + amountIn);
+  }
+  function update() {
+    const amount = Number(document.getElementById('amount').value);
+    document.getElementById('amountLabel').textContent = fmt(amount);
+    const once = quote(1000000, 1000000, amount);
+    document.getElementById('onceOut').textContent = fmt(once);
+    document.getElementById('onceNote').textContent =
+      'You keep about ' + Math.round(once / amount * 100) + ' percent of the starting price.';
+    // Ten slices, pool rebalanced back to even after each one.
+    let ra = 1000000, rb = 1000000, got = 0;
+    const slice = amount / 10;
+    for (let i = 0; i < 10; i++) {
+      const out = quote(ra, rb, slice);
+      got += out; ra += slice; rb -= out;
+      const need = (ra - rb) / 2;
+      const cost = rb * need / (ra - need);
+      ra -= need; rb += cost;
+    }
+    document.getElementById('sliceOut').textContent = fmt(got);
+    document.getElementById('sliceNote').textContent =
+      'With other traders buying the cheap side back between slices, you keep about ' +
+      Math.round(got / amount * 100) + ' percent.';
+  }
+  document.getElementById('amount').addEventListener('input', update);
+  update();
+</script>
+</body>
+</html>
