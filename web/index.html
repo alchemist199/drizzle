@@ -52,6 +52,11 @@ button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rai
 .field small{font-size:13px}
 #wallet,#status{font-size:15px;color:var(--soft);word-break:break-all;line-height:1.6}
 #status{margin-top:14px}
+#history{margin-top:18px}
+#history:empty{display:none}
+.histhead{font-weight:600;margin-bottom:8px}
+.histrow{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line);font-size:15px;line-height:1.6}
+.histtotal{padding-top:10px;border-top:2px solid var(--rain);font-weight:600}
 @media(max-width:700px){.grid,.steps{grid-template-columns:1fr}.cell+.cell{border-left:0;padding-left:0}main{padding:36px 20px 56px}}
 </style>
 </head>
@@ -74,7 +79,7 @@ button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rai
 <p>Connect Freighter on testnet, pick your own amount and how many slices to spread it over, and place a long order through the real Soroswap pool. Testnet money only. Need some? The <a href="https://lab.stellar.org/account/fund">Stellar Lab faucet</a> hands it out.</p>
 <div class="fields"><label class="field">Amount to sell<input id="sellamt" type="number" min="1" max="100000" step="any" value="10" inputmode="decimal"><small>testnet XLM, 1 to 100,000</small></label><label class="field">Slices<input id="slices" type="number" min="2" max="50" step="1" value="5" inputmode="numeric"><small>2 to 50, one every few ledgers</small></label></div>
 <div class="row"><button id="place" type="button" disabled>Place order</button><button id="run" type="button" class="ghost" disabled>Run next slice</button><span id="wallet">No wallet connected yet.</span></div>
-<p id="status" role="status"></p>
+<p id="status" role="status"></p><div id="history"></div>
 </div>
 <h2>How it goes</h2>
 <div class="steps">
@@ -109,7 +114,7 @@ gsap.to('.drop',{opacity:1,y:10,duration:.7,stagger:.12,repeat:-1,yoyo:true,ease
 var r=document.getElementById('range');
 r.addEventListener('input',function(){var a=+r.value,c=calc(a);document.getElementById('amt').textContent=fmt(a)+' XLM';document.getElementById('once').textContent=fmt(c.once)+' USDC';document.getElementById('sliced').textContent=fmt(c.tot)+' USDC'});
 var DRIZZLE='CBO4KFW6ERFLKK4N74HCZOL6CNCO3NDFDKKHVATITZTW2IANXUH3ZGJM';
-var me=null,orderId=null;
+var me=null,orderId=null,orderAmt=0,totalSlices=0,slicesDone=0,totalUsdc=0,hist=[];
 var $=function(id){return document.getElementById(id)};
 function say(t){$('status').innerHTML=t}
 function topSay(t){var el=$('topstatus');el.style.display='block';el.innerHTML=t;say(t)}
@@ -156,6 +161,12 @@ async function call(fn,args){
  }
  return{hash:sent.hash,value:null};
 }
+
+function renderHist(){
+ if(!hist.length){$('history').innerHTML='';return}
+ var rows=hist.map(function(h){return '<div class="histrow"><span>Slice '+h.n+' of '+totalSlices+'</span><span>'+h.xlm.toLocaleString('en-US',{maximumFractionDigits:7})+' XLM sold</span><span>'+h.usdc.toFixed(4)+' USDC received</span><a href="https://stellar.expert/explorer/testnet/tx/'+h.hash+'">transaction</a></div>'}).join('');
+ $('history').innerHTML='<div class="histhead">Slice history, order #'+orderId+'</div>'+rows+'<div class="histrow histtotal"><span>'+slicesDone+' of '+totalSlices+' slices done</span><span>Total so far: '+totalUsdc.toFixed(4)+' USDC</span></div>';
+}
 $('place').addEventListener('click',async function(){
  var amt=parseFloat($('sellamt').value),slices=parseInt($('slices').value,10);
  if(!isFinite(amt)||amt<1||amt>100000){say('Pick an amount between 1 and 100,000 testnet XLM.');return}
@@ -170,6 +181,7 @@ $('place').addEventListener('click',async function(){
    StellarSdk.nativeToScVal(0n,{type:'i128'})];
   var res=await call('place_order',args);
   if(res.value)orderId=StellarSdk.scValToNative(res.value);
+  orderAmt=amt;totalSlices=slices;slicesDone=0;totalUsdc=0;hist=[];renderHist();
   $('run').disabled=orderId===null;
   say('Order '+(orderId===null?'placed':'#'+orderId+' placed')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Now run the slices, one every few ledgers.');
  }catch(e){say('That did not go through: '+e.message+'. Nothing was signed away, try again.')}
@@ -181,7 +193,11 @@ $('run').addEventListener('click',async function(){
  try{
   var res=await call('execute',[StellarSdk.nativeToScVal(BigInt(orderId),{type:'u64'})]);
   var got=res.value?Number(StellarSdk.scValToNative(res.value))/10000000:0;
-  say('Slice sold'+(got?', '+got.toFixed(4)+' USDC landed in your wallet':'')+'. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>. Wait a few ledgers, then run the next one.');
+  slicesDone++;totalUsdc+=got;
+  var per=Math.floor(orderAmt*10000000/totalSlices)/10000000;
+  var xlmSold=slicesDone===totalSlices?orderAmt-per*(totalSlices-1):per;
+  hist.push({n:slicesDone,xlm:xlmSold,usdc:got,hash:res.hash});renderHist();
+  say('Slice '+slicesDone+' of '+totalSlices+' sold'+(got?', '+got.toFixed(4)+' USDC landed in your wallet':'')+'. Total so far '+totalUsdc.toFixed(4)+' USDC. <a href="https://stellar.expert/explorer/testnet/tx/'+res.hash+'">See the transaction</a>.'+(slicesDone>=totalSlices?' That was the last slice.':' Wait a few ledgers, then run the next one.'));
  }catch(e){say('Slice did not run: '+e.message+'. If it says too early, wait a few seconds and try again.')}
  $('run').disabled=false;
 });
