@@ -65,7 +65,7 @@ The tests cover the parts that matter. The quote comes from the router. Slices a
 
 The demo script deploys drizzle, points it at the Soroswap router with native XLM and Circle USDC, quotes the sale in one trade, then runs it in slices with a second account buying back between them. The accounts are funded by friendbot, and both sides open a USDC trustline first, because that is what receiving USDC on Stellar takes.
 
-There are page previews in `previews/`, four takes on the same numbers with different type and motion. Pick one and it becomes the site.
+The site is in `web/`. It is plain HTML with GSAP for the motion and Fraunces for the type, no build step. Open `web/index.html` and drag the slider.
 
 ## Limits, plainly
 
@@ -82,4 +82,4 @@ Testnet also resets from time to time, so the contract ids above will eventually
 | `contracts/drizzle` | The escrow and slicing contract |
 | `scripts/demo-testnet.sh` | Full testnet run against Soroswap, prints every id and hash |
 | `demo-testnet.log` | The run in the table above, slice by slice |
-| `previews/` | Four page previews to choose from |
+| `web/` | The site, one page, no build step |
