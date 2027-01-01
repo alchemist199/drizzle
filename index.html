@@ -46,6 +46,10 @@ button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rai
 .try{border:1px solid var(--line);border-radius:18px;padding:26px;margin-top:26px;background:#faf6ea}
 .try p{line-height:1.6;margin:0 0 16px;max-width:62ch}
 .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.fields{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 18px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--soft)}
+.field input{width:150px;margin:0;height:auto;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fffdf6;font:inherit;font-size:17px;color:var(--ink)}
+.field small{font-size:13px}
 #wallet,#status{font-size:15px;color:var(--soft);word-break:break-all;line-height:1.6}
 #status{margin-top:14px}
 @media(max-width:700px){.grid,.steps{grid-template-columns:1fr}.cell+.cell{border-left:0;padding-left:0}main{padding:36px 20px 56px}}
@@ -67,8 +71,9 @@ button.ghost{background:transparent;color:var(--rain);border:1px solid var(--rai
 </div>
 <h2>Try it yourself</h2>
 <div class="try">
-<p>Connect Freighter on testnet and place a small long order, 10 testnet XLM sold in five slices through the real Soroswap pool. Testnet money only. Need some? The <a href="https://lab.stellar.org/account/fund">Stellar Lab faucet</a> hands it out.</p>
-<div class="row"><button id="place" type="button" disabled>Place a 10 XLM order</button><button id="run" type="button" class="ghost" disabled>Run next slice</button><span id="wallet">No wallet connected yet.</span></div>
+<p>Connect Freighter on testnet, pick your own amount and how many slices to spread it over, and place a long order through the real Soroswap pool. Testnet money only. Need some? The <a href="https://lab.stellar.org/account/fund">Stellar Lab faucet</a> hands it out.</p>
+<div class="fields"><label class="field">Amount to sell<input id="sellamt" type="number" min="1" max="100000" step="any" value="10" inputmode="decimal"><small>testnet XLM, 1 to 100,000</small></label><label class="field">Slices<input id="slices" type="number" min="2" max="50" step="1" value="5" inputmode="numeric"><small>2 to 50, one every few ledgers</small></label></div>
+<div class="row"><button id="place" type="button" disabled>Place order</button><button id="run" type="button" class="ghost" disabled>Run next slice</button><span id="wallet">No wallet connected yet.</span></div>
 <p id="status" role="status"></p>
 </div>
 <h2>How it goes</h2>
@@ -124,7 +129,7 @@ $('connect').addEventListener('click',async function(){
   $('wallet').textContent=me.slice(0,6)+'...'+me.slice(-6)+' on testnet';
   btn.textContent='Connected';btn.disabled=false;
   $('place').disabled=false;
-  topSay('Wallet connected: '+me.slice(0,6)+'...'+me.slice(-6)+' on testnet. Scroll to Try it yourself and place the 10 XLM order.');
+  topSay('Wallet connected: '+me.slice(0,6)+'...'+me.slice(-6)+' on testnet. Scroll to Try it yourself and place your order.');
  }catch(e){
   topSay('Could not connect. Freighter did not answer. Make sure the Freighter extension is installed, unlocked, and set to testnet, then reload and try again. Get it at <a href="https://www.freighter.app/">freighter.app</a>.');
   btn.disabled=false;btn.textContent='Connect wallet';
@@ -152,11 +157,15 @@ async function call(fn,args){
  return{hash:sent.hash,value:null};
 }
 $('place').addEventListener('click',async function(){
- $('place').disabled=true;say('Placing your order. Freighter will ask you to sign.');
+ var amt=parseFloat($('sellamt').value),slices=parseInt($('slices').value,10);
+ if(!isFinite(amt)||amt<1||amt>100000){say('Pick an amount between 1 and 100,000 testnet XLM.');return}
+ if(!Number.isInteger(slices)||slices<2||slices>50){say('Pick between 2 and 50 slices.');return}
+ if(amt/slices<0.1){say('That makes each slice tiny. Sell more, or use fewer slices.');return}
+ $('place').disabled=true;say('Placing your order, '+amt+' XLM in '+slices+' slices. Freighter will ask you to sign.');
  try{
   var args=[new StellarSdk.Address(me).toScVal(),
-   StellarSdk.nativeToScVal(100000000n,{type:'i128'}),
-   StellarSdk.nativeToScVal(5,{type:'u32'}),
+   StellarSdk.nativeToScVal(BigInt(Math.round(amt*10000000)),{type:'i128'}),
+   StellarSdk.nativeToScVal(slices,{type:'u32'}),
    StellarSdk.nativeToScVal(2,{type:'u32'}),
    StellarSdk.nativeToScVal(0n,{type:'i128'})];
   var res=await call('place_order',args);
